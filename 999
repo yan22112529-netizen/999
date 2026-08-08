@@ -1,0 +1,93 @@
+-- ดึง Rayfield Library
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+-- สร้างหน้าต่างหลัก
+local Window = Rayfield:CreateWindow({
+   Name = "⚡ QA System Hub | Delta",
+   LoadingTitle = "Loading QA Script...",
+   LoadingSubtitle = "by Gemini",
+   Theme = "Default",
+   ConfigurationSaving = { Enabled = false }
+})
+
+-- สร้าง Tab
+local QATab = Window:CreateTab("QA / Kill All", 4483362458)
+
+-- Variables
+_G.QA_Enabled = false
+_G.QA_Speed = 0.1
+
+-- ฟังก์ชันหลักของ QA
+local function StartQA()
+    task.spawn(function()
+        while _G.QA_Enabled do
+            task.wait(_G.QA_Speed)
+            
+            pcall(function()
+                local localPlayer = game.Players.LocalPlayer
+                local myChar = localPlayer.Character
+                
+                if not myChar or not myChar:FindFirstChild("HumanoidRootPart") then return end
+
+                for _, target in pairs(game.Players:GetPlayers()) do
+                    if not _G.QA_Enabled then break end
+                    
+                    -- คัดกรองเป้าหมาย (ไม่ใช่ตัวเอง และยังมีชีวิตอยู่)
+                    if target ~= localPlayer and target.Character and target.Character:FindFirstChild("HumanoidRootPart") and target.Character:FindFirstChild("Humanoid") and target.Character.Humanoid.Health > 0 then
+                        
+                        -- 1. วาร์ปไปติดหลังเป้าหมาย
+                        myChar.HumanoidRootPart.CFrame = target.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, 2)
+                        
+                        -- 2. สั่งโจมตีอัตโนมัติ (Virtual Click)
+                        game:GetService("VirtualUser"):CaptureController()
+                        game:GetService("VirtualUser"):Button1Down(Vector2.new(0, 0))
+                        
+                        -- 3. เรียกใช้ RemoteEvent ของอาวุธ (หากเกมนั้นต้องใช้ Remote)
+                        local tool = myChar:FindFirstChildOfClass("Tool")
+                        if tool and tool:FindFirstChild("RemoteEvent") then
+                            tool.RemoteEvent:FireServer(target.Character)
+                        end
+                        
+                        task.wait(0.1)
+                    end
+                end
+            end)
+        end
+    end)
+end
+
+-- ==========================================
+-- สร้าง Elements ใน UI
+-- ==========================================
+
+-- Toggle เปิด/ปิด QA
+QATab:CreateToggle({
+   Name = "เปิดระบบ QA (Kill All Loop)",
+   CurrentValue = false,
+   Flag = "QAToggle",
+   Callback = function(Value)
+      _G.QA_Enabled = Value
+      if Value then
+          StartQA()
+          Rayfield:Notify({
+             Title = "QA System",
+             Content = "เริ่มการทำงาน QA แล้ว",
+             Duration = 2,
+             Image = 4483362458,
+          })
+      end
+   end,
+})
+
+-- Slider ปรับความเร็วในการสลับเป้าหมาย
+QATab:CreateSlider({
+   Name = "ความเร็วในการสลับเป้าหมาย (Delay)",
+   Range = {0.05, 1},
+   Increment = 0.05,
+   Suffix = "s",
+   CurrentValue = 0.1,
+   Flag = "QASpeed",
+   Callback = function(Value)
+      _G.QA_Speed = Value
+   end,
+})
